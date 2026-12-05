@@ -13,7 +13,7 @@
  */
 window.APP_CONFIG = {
   // Google Apps Script Web App (/exec) — ต้อง deploy แบบ "Anyone" (ดู README.md)
-  googleScriptUrl: "https://script.google.com/macros/s/AKfycbyinWfROWOMxRbwt2szVZHpBp275GL-LQ7F-YfTAdoj3mttpd7Fsp-j4Ibmxh-7ViSq/exec",
+  googleScriptUrl: "https://script.google.com/macros/s/AKfycbz6H22hP5aoOLOHnYpD-yPe8vyuGYu1DKAnIHh7Hjbmv92cqygOup5BPe-By3j_gRcx/exec",
 
   // ใช้สร้างลิงก์แชร์ (?order= / ?stats=) — เว้นว่าง = ใช้โดเมนปัจจุบันอัตโนมัติ
   siteUrl: "",
