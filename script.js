@@ -1047,16 +1047,17 @@ function renderAdminOrders() {
     else if (o.status === "จัดส่งแล้ว") sc = "#198754";
     else if (o.status === "ยกเลิก" || o.status === "สลิปไม่ผ่าน") sc = "#dc3545";
     const canV = o.status === "รอตรวจสอบสลิป";
-    const canP = o.status === "ยืนยันเงินแล้ว" || o.status === "กำลังผลิต";
+    const canP = o.status === "ยืนยันเงินแล้ว";
+    const canShip = o.status === "กำลังผลิต";
     const canCancel = o.status !== "จัดส่งแล้ว" && o.status !== "ยกเลิก";
     let img = `<div style="width:60px;height:60px;background:var(--bg-card);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-muted);border:1px solid var(--border-color);">ไม่มีรูป</div>`;
     if (o.slipLink && o.slipLink.startsWith("http")) img = `<a href="${escapeHTML(o.slipLink)}" target="_blank" rel="noopener"><img src="${escapeHTML(o.slipLink)}" style="width:60px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border-color);"></a>`;
     else if (o.slipLink === "เงินสด") img = `<div style="width:60px;height:60px;background:var(--bg-card);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#d97706;border:1px solid var(--border-color);">เงินสด</div>`;
     const item = document.createElement("div");
-    item.style.cssText = "background:var(--bg-input);border:1px solid var(--border-color);border-radius:8px;padding:12px;display:flex;gap:12px;";
+    item.className = "admin-order-card";
     const encodedSlipLink = encodeURIComponent(o.slipLink || "");
     const backNameLine = o.backName ? ` / สกรีน: ${escapeHTML(o.backName)}` : "";
-    item.innerHTML = `${img}<div style="flex:1;font-size:13px;color:var(--text-main);">
+    item.innerHTML = `<div class="admin-order-main">${img}<div class="admin-order-details">
       <div style="font-weight:600;color:var(--brand-red);font-size:14px;margin-bottom:2px;">รหัส: ${escapeHTML(o.orderId || 'N/A')}</div>
       <div style="font-weight:600;">${escapeHTML(o.name || '—')} <span style="color:var(--text-muted);font-weight:400;">(${escapeHTML(o.classRoom || '-')})</span>${o.price ? ` <span style="color:var(--brand-red);font-weight:700;">฿${Number(o.price).toLocaleString("th-TH")}</span>` : ""}</div>
       <div style="color:var(--text-muted);">โทร: ${escapeHTML(o.phone || '-')}</div>
@@ -1068,14 +1069,12 @@ function renderAdminOrders() {
         <div style="color:${String(o.slipReview || "").includes("X ") ? "#dc3545" : "#198754"};">${escapeHTML(o.slipReview || "ไม่มีข้อมูล")}</div>
         <div style="color:var(--text-muted);margin-top:3px;">OCR ไม่ใช่หลักฐานยืนยันเงินเข้า ต้องกด "ยืนยันเงิน" ก่อนเริ่มผลิต</div>
       </div></div>
-      <div style="display:flex;flex-direction:column;gap:4px;justify-content:center;">
-        ${canV ? `
-          <button style="background:#17a2b8;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;" onclick="verifyPayment(${o.rowIndex}, '${escapeHTML(o.orderId)}', '${encodedSlipLink}')">ยืนยันเงิน</button>
-          <button style="background:#dc3545;color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;" onclick="rejectPayment(${o.rowIndex}, '${escapeHTML(o.orderId)}')">สลิปไม่ผ่าน</button>
-        ` : ""}
-        <button ${canP ? "" : "disabled"} style="background:${canP ? "#0d6efd" : "#6c757d"};color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:${canP ? "pointer" : "not-allowed"};" onclick="updateStatus(${o.rowIndex}, 'กำลังผลิต', '${escapeHTML(o.name || "")}')">เริ่มผลิต</button>
-        <button ${canP ? "" : "disabled"} style="background:${canP ? "#198754" : "#6c757d"};color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:${canP ? "pointer" : "not-allowed"};" onclick="updateStatus(${o.rowIndex}, 'จัดส่งแล้ว', '${escapeHTML(o.name || "")}')">จัดส่งแล้ว</button>
-        <button ${canCancel ? "" : "disabled"} style="background:${canCancel ? "#dc3545" : "#6c757d"};color:#fff;border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:500;cursor:${canCancel ? "pointer" : "not-allowed"};" onclick="updateStatus(${o.rowIndex}, 'ยกเลิก', '${escapeHTML(o.name || "")}')">ยกเลิก</button>
+      <div class="admin-order-actions" aria-label="จัดการสถานะออเดอร์">
+        <button class="admin-action-button payment" ${canV ? "" : "disabled"} onclick="verifyPayment(${o.rowIndex}, '${escapeHTML(o.orderId)}', '${encodedSlipLink}')">ยืนยันเงินแล้ว</button>
+        <button class="admin-action-button production" ${canP ? "" : "disabled"} onclick="updateStatus(${o.rowIndex}, 'กำลังผลิต', '${escapeHTML(o.name || "")}')">กำลังผลิต</button>
+        <button class="admin-action-button shipped" ${canShip ? "" : "disabled"} onclick="updateStatus(${o.rowIndex}, 'จัดส่งแล้ว', '${escapeHTML(o.name || "")}')">จัดส่งแล้ว</button>
+        ${canV ? `<button class="admin-action-button rejected" onclick="rejectPayment(${o.rowIndex}, '${escapeHTML(o.orderId)}')">สลิปไม่ผ่าน</button>` : ""}
+        ${canCancel ? `<button class="admin-action-button cancelled" onclick="updateStatus(${o.rowIndex}, 'ยกเลิก', '${escapeHTML(o.name || "")}')">ยกเลิกออเดอร์</button>` : ""}
       </div>`;
     list.appendChild(item);
   });
@@ -1120,6 +1119,44 @@ async function updateStatus(rowIndex, newStatus, customerName) {
     loadAdminOrders(state.adminPage);
     resetAdminIdle();
   } catch (e) { toast("การเชื่อมต่อล้มเหลว: " + e.message, "error"); }
+}
+async function bulkUpdateOrders(newStatus) {
+  const session = storage.getItem(SESSION_KEY);
+  if (!session) { toast("Session หมดอายุ", "error"); showAdminLogin(); return; }
+  const transition = {
+    "ยืนยันเงินแล้ว": { from: "รอตรวจสอบสลิป", warning: "ระบบจะยืนยันรับชำระเงินและส่งอีเมลให้ทุกรายการในคิวตรวจสลิป กรุณาใช้เมื่อเช็กยอดเงินเข้าครบแล้ว" },
+    "กำลังผลิต": { from: "ยืนยันเงินแล้ว", warning: "ระบบจะเปลี่ยนทุกออเดอร์ที่ยืนยันเงินแล้วเป็นกำลังผลิต" },
+    "จัดส่งแล้ว": { from: "กำลังผลิต", warning: "ระบบจะเปลี่ยนทุกออเดอร์ที่กำลังผลิตเป็นจัดส่งแล้ว และส่งอีเมลแจ้งลูกค้า" }
+  }[newStatus];
+  if (!transition) return;
+  const buttons = Array.from(document.querySelectorAll(".admin-bulk-button"));
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    const countResponse = await (await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=get_bulk_status_counts&token=${encodeURIComponent(session)}`, {}, { retries: 1, ms: 20000 })).json();
+    if (countResponse.status !== "success") throw new Error(countResponse.message || "อ่านจำนวนออเดอร์ไม่สำเร็จ");
+    const count = Number(countResponse.counts?.[transition.from] || 0);
+    if (!count) { toast(`ไม่มีออเดอร์สถานะ${transition.from}`, "error"); return; }
+    const confirmed = await showCustomModal("ยืนยันการอัปเดตหลายออเดอร์", `${transition.warning}<br><br>พบ <b>${count}</b> ออเดอร์ ต้องการดำเนินการต่อหรือไม่`, true, "warning");
+    if (!confirmed) return;
+    toast("กำลังอัปเดตออเดอร์ทั้งหมดที่เข้าเงื่อนไข...", "loading");
+    const response = await (await fetchWithRetry(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "bulk_update_status", sessionToken: session, newStatus }),
+      headers: { "Content-Type": "text/plain;charset=utf-8" }
+    }, { retries: 1, ms: 120000 })).json();
+    if (response.status !== "success") {
+      if (response.code === "UNAUTHORIZED") { storage.removeItem(SESSION_KEY); showAdminLogin(); }
+      throw new Error(response.message || "อัปเดตออเดอร์ไม่สำเร็จ");
+    }
+    const changed = Number(response.changed || 0);
+    toast(`อัปเดต ${changed} ออเดอร์เป็น${newStatus}แล้ว${response.customerNotified ? ` · ส่งอีเมล ${response.customerNotified} รายการ` : ""}`, "success");
+    await loadAdminOrders(state.adminPage);
+    resetAdminIdle();
+  } catch (error) {
+    toast("อัปเดตหลายออเดอร์ไม่สำเร็จ: " + error.message, "error");
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
 }
 async function generateManualOtp() {
   const session = storage.getItem(SESSION_KEY);

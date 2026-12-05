@@ -492,6 +492,17 @@
       </div>
 
       <div id="adminTabOrders">
+        <div class="admin-bulk-panel">
+          <div class="admin-bulk-heading">
+            <strong>จัดการสถานะหลายออเดอร์</strong>
+            <span>กดครั้งเดียว อัปเดตทุกออเดอร์ที่อยู่ในขั้นก่อนหน้า</span>
+          </div>
+          <div class="admin-bulk-actions">
+            <button type="button" class="admin-bulk-button payment" onclick="bulkUpdateOrders('ยืนยันเงินแล้ว')">ยืนยันเงินแล้ว<small>ออเดอร์ที่รอตรวจสอบสลิป</small></button>
+            <button type="button" class="admin-bulk-button production" onclick="bulkUpdateOrders('กำลังผลิต')">กำลังผลิต<small>ออเดอร์ที่ยืนยันเงินแล้ว</small></button>
+            <button type="button" class="admin-bulk-button shipped" onclick="bulkUpdateOrders('จัดส่งแล้ว')">จัดส่งแล้ว<small>ออเดอร์ที่กำลังผลิต</small></button>
+          </div>
+        </div>
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
           <select id="adminStatusFilterSelect" onchange="state.adminStatusFilter=this.value; loadAdminOrders(1);" style="flex:1;min-width:140px;">
             <option value="">— ทุกสถานะ —</option>
