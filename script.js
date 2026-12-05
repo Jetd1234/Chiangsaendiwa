@@ -101,7 +101,7 @@ const state = {
   slipAmountMatched: false, slipOCRDone: false, idempotencyKey: null, submitLocked: false,
   adminOrders: [], dashboardOrders: [], adminPage: 1, adminTotalPages: 1, adminStatusFilter: "",
   publicOrders: [], lastOrderId: null, adminName: "", trackToken: null,
-  pendingTrackOrderId: null, otpCooldownTimer: null
+  pendingTrackOrderId: null
 };
 
 const $ = id => document.getElementById(id);
@@ -175,11 +175,10 @@ function toggleTheme() {
 function closeModal(id) { $(id).style.display = "none"; }
 function openTrackModal() {
   $("trackModal").style.display = "flex";
-  $("trackPhoneConfirm").value = ""; $("otpInput").value = ""; $("trackPinInput").value = "";
+  $("trackPhone").value = ""; $("trackPinInput").value = "";
   $("trackResult").className = "status-result"; $("trackResult").style.display = "none";
-  $("trackStage1").style.display = "block"; $("trackStage2").style.display = "none";
+  $("trackStage1").style.display = "block";
   state.pendingTrackOrderId = null; state.trackToken = null;
-  if (state.otpCooldownTimer) { clearInterval(state.otpCooldownTimer); state.otpCooldownTimer = null; }
 }
 function openSizeGuide() { $("sizeModal").style.display = "flex"; }
 function goBackHome() { $("screen-success").style.display = "none"; $("screen-form").style.display = "block"; resetForm(); window.scrollTo(0, 0); }
@@ -708,7 +707,7 @@ function resetForm() {
   updateSummary(); checkFormValid(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ─────────────── TRACKING / OTP / PIN ───────────────
+// ─────────────── TRACKING / PIN ───────────────
 function trackingFormatDate(v) {
   if (!v) return "ไม่ระบุเวลา";
   const d = new Date(v);
@@ -749,83 +748,17 @@ function renderOrderHistory(h) {
   return `<div class="tracking-history-list">${h.map(i => `<div class="tracking-history-item"><span class="tracking-history-dot"></span><div class="tracking-history-content"><strong>${escapeHTML(i.newStatus || "อัปเดต")}</strong><span>${escapeHTML(trackingFormatDate(i.changedAt))}</span>${i.changedBy ? `<small>ผู้ดำเนินการ: ${escapeHTML(i.changedBy)}</small>` : ""}</div></div>`).join("")}</div>`;
 }
 
-async function requestTrackOtp() {
-  const id = $("trackPhone").value.trim().toUpperCase();
-  const phone = $("trackPhoneConfirm").value.trim();
-  const resDiv = $("trackResult"), btn = $("trackBtn");
-  if (!/^CS69-\d{4}$/.test(id)) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "กรุณากรอกรหัสออเดอร์รูปแบบ CS69-1234"; return; }
-  if (phone.replace(/\D/g,"").length < 9) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "กรุณากรอกเบอร์โทรที่ใช้สั่งซื้อ"; return; }
-  const orig = btn.textContent; btn.textContent = "กำลังส่ง OTP..."; btn.disabled = true;
-  resDiv.style.display = "block"; resDiv.className = "status-result loading"; resDiv.textContent = "กำลังส่ง OTP...";
-  try {
-    const res = await fetchWithRetry(
-      `${GOOGLE_SCRIPT_URL}?action=request_otp&orderid=${encodeURIComponent(id)}&phone=${encodeURIComponent(phone)}`,
-      {}, { retries: 1, ms: 20000 }
-    );
-    const r = await safeJson(res);
-    if (r.status !== "success") throw new Error(r.message || "ส่ง OTP ไม่สำเร็จ");
-    state.pendingTrackOrderId = id;
-    $("trackStage1").style.display = "none";
-    $("trackStage2").style.display = "block";
-    resDiv.className = "status-result success";
-    resDiv.textContent = "ส่ง OTP ไปที่อีเมลของคำสั่งซื้อแล้ว (หมดอายุ 5 นาที)";
-    startOtpCooldown(60);
-  } catch (e) {
-    resDiv.className = "status-result error";
-    resDiv.innerHTML = "เกิดข้อผิดพลาด: " + escapeHTML(e.message) + "<br><br><a href='https://line.me/ti/p/qx4pTpyFEH' target='_blank' style='color:#0d6efd;text-decoration:underline;'>ติดต่อแอดมินทาง LINE</a>";
-  } finally {
-    btn.textContent = orig; btn.disabled = false;
-  }
-}
-function startOtpCooldown(sec) {
-  const btn = $("resendOtpBtn"), cd = $("resendCountdown");
-  if (!btn || !cd) return;
-  if (state.otpCooldownTimer) { clearInterval(state.otpCooldownTimer); state.otpCooldownTimer = null; }
-  let left = sec; btn.disabled = true; cd.textContent = left;
-  state.otpCooldownTimer = setInterval(() => {
-    left--;
-    if (left <= 0) { clearInterval(state.otpCooldownTimer); state.otpCooldownTimer = null; btn.disabled = false; cd.textContent = "0"; }
-    else cd.textContent = left;
-  }, 1000);
-}
-async function verifyTrackOtp() {
-  const otp = $("otpInput").value.trim();
-  const id = state.pendingTrackOrderId;
-  const resDiv = $("trackResult"), btn = $("otpVerifyBtn");
-  if (!id) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "ไม่พบรหัสออเดอร์ — กรุณากลับไปกรอกใหม่"; return; }
-  if (!/^\d{6}$/.test(otp)) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "OTP ต้องเป็นตัวเลข 6 หลัก"; return; }
-  const orig = btn.textContent; btn.textContent = "กำลังตรวจสอบ..."; btn.disabled = true;
-  resDiv.style.display = "block"; resDiv.className = "status-result loading"; resDiv.textContent = "กำลังตรวจสอบ OTP...";
-  try {
-    const res = await fetchWithRetry(
-      `${GOOGLE_SCRIPT_URL}?action=verify_otp&orderid=${encodeURIComponent(id)}&otp=${encodeURIComponent(otp)}`,
-      {}, { retries: 1, ms: 20000 }
-    );
-    const r = await safeJson(res);
-    if (r.status !== "success") throw new Error(r.message || "OTP ไม่ถูกต้อง");
-    if (!r.trackToken) throw new Error("backend ไม่ได้ส่ง trackToken (ตรวจสอบ Apps Script)");
-    state.trackToken = r.trackToken;
-    await showOrderDetail(id);
-  } catch (e) {
-    resDiv.style.display = "block"; resDiv.className = "status-result error";
-    resDiv.textContent = "ตรวจสอบไม่สำเร็จ: " + e.message;
-  } finally {
-    btn.textContent = orig; btn.disabled = false;
-  }
-}
 async function verifyTrackPin() {
   const id = $("trackPhone").value.trim().toUpperCase();
-  const phone = $("trackPhoneConfirm").value.trim();
   const pin = $("trackPinInput").value.trim();
   const resDiv = $("trackResult"), btn = $("trackPinBtn");
   if (!/^CS69-\d{4}$/.test(id)) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "กรุณากรอกรหัสออเดอร์รูปแบบ CS69-1234"; return; }
-  if (phone.replace(/\D/g,"").length < 9) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "กรุณากรอกเบอร์โทรที่ใช้สั่งซื้อ"; return; }
   if (!/^\d{4}$/.test(pin)) { resDiv.style.display = "block"; resDiv.className = "status-result error"; resDiv.textContent = "กรุณากรอก PIN 4 หลัก"; return; }
   const orig = btn.textContent; btn.textContent = "กำลังตรวจสอบ..."; btn.disabled = true;
   resDiv.style.display = "block"; resDiv.className = "status-result loading"; resDiv.textContent = "กำลังตรวจสอบ PIN...";
   try {
     const res = await fetchWithRetry(
-      `${GOOGLE_SCRIPT_URL}?action=verify_pin&orderid=${encodeURIComponent(id)}&phone=${encodeURIComponent(phone)}&pin=${encodeURIComponent(pin)}`,
+      `${GOOGLE_SCRIPT_URL}?action=verify_pin&orderid=${encodeURIComponent(id)}&pin=${encodeURIComponent(pin)}`,
       {}, { retries: 1, ms: 20000 }
     );
     const r = await safeJson(res);
@@ -845,7 +778,7 @@ async function showOrderDetail(id) {
   const resDiv = $("trackResult");
   resDiv.style.display = "block"; resDiv.className = "status-result loading"; resDiv.textContent = "กำลังโหลดข้อมูล...";
   try {
-    if (!state.trackToken) throw new Error("ต้องยืนยันตัวตนก่อน กรุณากรอก PIN หรือ OTP ใหม่");
+    if (!state.trackToken) throw new Error("กรุณากรอกรหัสออเดอร์และ PIN ใหม่");
     const res = await fetchWithRetry(
       `${GOOGLE_SCRIPT_URL}?action=track&orderid=${encodeURIComponent(id)}&token=${encodeURIComponent(state.trackToken)}`,
       {}, { retries: 2, ms: 15000 }
@@ -895,9 +828,8 @@ function trackOrderAgain(id) {
   $("screen-history").style.display = "none"; $("screen-form").style.display = "block";
   $("trackPhone").value = id; $("trackModal").style.display = "flex";
   $("trackResult").style.display = "none";
-  $("trackStage1").style.display = "block"; $("trackStage2").style.display = "none";
+  $("trackStage1").style.display = "block";
   state.pendingTrackOrderId = null; state.trackToken = null;
-  if (state.otpCooldownTimer) { clearInterval(state.otpCooldownTimer); state.otpCooldownTimer = null; }
 }
 
 // ─────────────── ADMIN ───────────────
@@ -1206,18 +1138,6 @@ async function bulkUpdateOrders(newStatus) {
   } finally {
     buttons.forEach(button => { button.disabled = false; });
   }
-}
-async function generateManualOtp() {
-  const session = storage.getItem(SESSION_KEY);
-  if (!session) return toast("Session หมดอายุ", "error");
-  const orderId = prompt("กรุณากรอกรหัสออเดอร์ (เช่น CS69-1234):");
-  if (!orderId) return;
-  try {
-    const r = await (await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=admin_gen_otp&token=${encodeURIComponent(session)}&orderid=${encodeURIComponent(orderId)}`, {}, { retries: 1 })).json();
-    if (r.status === "success") {
-      showCustomModal("สร้าง OTP สำเร็จ!", `รหัส OTP ของ <b>${orderId}</b> คือ:<br><br><span style="font-size:24px;font-family:monospace;color:var(--brand-red);letter-spacing:4px;">${r.otp}</span><br><br><small>กรุณาแจ้งลูกค้าทางแชท</small>`, false, "success");
-    } else toast(r.message || "ไม่สำเร็จ", "error");
-  } catch (e) { toast("เชื่อมต่อล้มเหลว", "error"); }
 }
 function exportCSV() {
   if (!state.adminOrders.length) { toast("ไม่มีข้อมูล", "error"); return; }

@@ -196,13 +196,13 @@
     <div class="card">
       <h2><span class="num">3</span> ข้อมูลผู้สั่ง &amp; ห้องเรียน</h2>
       <div class="row"><div><label for="firstName">ชื่อ</label><input id="firstName" placeholder="ชื่อ" autocomplete="given-name"></div><div><label for="lastName">นามสกุล</label><input id="lastName" placeholder="นามสกุล" autocomplete="family-name"></div></div>
-      <label for="customerEmail">อีเมล (สำหรับรับแจ้งเตือนสถานะ + OTP ติดตาม)</label>
+      <label for="customerEmail">อีเมล (สำหรับรับแจ้งเตือนสถานะ)</label>
       <input id="customerEmail" type="email" placeholder="example@email.com" autocomplete="email">
       <label for="phone">เบอร์โทรศัพท์</label>
       <input id="phone" inputmode="tel" placeholder="08xxxxxxxx" autocomplete="tel" oninput="checkPhoneLive()">
       <div id="phoneWarning" style="display:none; color:#dc3545; font-size:13px; margin-top:8px; font-weight:bold; background:rgba(220,53,69,0.1); padding:10px; border-radius:8px; border:1px solid #dc3545;"></div>
       
-      <label for="customerPin">ตั้งรหัส PIN 4 หลัก (สำหรับติดตามสถานะกรณีฉุกเฉิน)</label>
+      <label for="customerPin">ตั้งรหัส PIN 4 หลัก (ใช้ติดตามสถานะคำสั่งซื้อ)</label>
       <input id="customerPin" type="text" inputmode="numeric" maxlength="4" placeholder="เช่น 1234" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)">
       
       <label style="margin-top:24px;">เลือกคณะสี</label>
@@ -358,30 +358,16 @@
   </div>
 </div>
 
-<!-- Tracking Modal (OTP + PIN) -->
+<!-- Tracking Modal (Order ID + PIN) -->
 <div class="modal-overlay" id="trackModal">
   <div class="modal-content">
     <h3>ติดตามสถานะ</h3>
     <div id="trackStage1">
-      <p style="font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:16px;">กรอก "รหัสออเดอร์" + "เบอร์โทร" เพื่อรับ OTP</p>
+      <p style="font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:16px;">กรอกรหัสออเดอร์และ PIN 4 หลักที่ตั้งไว้ตอนสั่งซื้อ</p>
       <input type="text" id="trackPhone" placeholder="CS69-XXXX" autocomplete="off" style="margin-bottom:10px;">
-      <input type="text" id="trackPhoneConfirm" placeholder="เบอร์โทรที่ใช้สั่งซื้อ" inputmode="tel" autocomplete="off" style="margin-bottom:10px;">
-      <button class="btn btn-primary" onclick="requestTrackOtp()" id="trackBtn">ขอ OTP ทางอีเมล</button>
-      
-      <div style="margin-top:20px; border-top:1px dashed var(--border-color); padding-top:16px;">
-        <p style="font-size:12px; color:#888; margin-bottom:8px;">กรณีไม่ได้รับอีเมล OTP ให้ใช้ PIN ที่ตั้งไว้:</p>
-        <input type="text" id="trackPinInput" placeholder="กรอก PIN 4 หลัก" inputmode="numeric" maxlength="4" style="text-align:center;letter-spacing:4px;margin-bottom:8px;">
-        <button class="btn" onclick="verifyTrackPin()" id="trackPinBtn" style="background:var(--bg-input);color:var(--text-main);border:1px solid var(--border-color);">ตรวจสอบด้วย PIN</button>
-      </div>
+      <input type="password" id="trackPinInput" placeholder="PIN 4 หลัก" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="text-align:center;letter-spacing:8px;margin-bottom:10px;">
+      <button class="btn btn-primary" onclick="verifyTrackPin()" id="trackPinBtn">ตรวจสอบสถานะ</button>
     </div>
-    
-    <div id="trackStage2" style="display:none;">
-      <p style="font-size:13px;color:var(--text-muted);text-align:center;margin-bottom:16px;">กรอกรหัส OTP 6 หลักที่ส่งไปอีเมลของคำสั่งซื้อ</p>
-      <input type="text" id="otpInput" placeholder="______" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-      <button class="btn btn-primary" onclick="verifyTrackOtp()" id="otpVerifyBtn" style="margin-top:12px;">ยืนยัน OTP</button>
-      <button type="button" onclick="requestTrackOtp()" id="resendOtpBtn" disabled style="background:transparent;border:none;color:var(--text-muted);width:100%;margin-top:12px;cursor:pointer;text-decoration:underline;font-family:inherit;font-size:13px;">ส่ง OTP ซ้ำ (<span id="resendCountdown">60</span>s)</button>
-    </div>
-    
     <div id="trackResult" class="status-result" style="text-align:left;"></div>
     <button style="background:transparent;border:none;color:var(--text-muted);width:100%;margin-top:16px;cursor:pointer;text-decoration:underline;" onclick="closeModal('trackModal')">ปิดหน้าต่าง</button>
   </div>
@@ -486,7 +472,6 @@
         <button onclick="switchAdminTab('dashboard')" id="tabBtnDash">Dashboard</button>
         <button onclick="exportCSV()">Export CSV</button>
         <button onclick="generateStatsLink()">ลิงก์สรุปให้ครู</button>
-        <button onclick="generateManualOtp()" style="background:#dc3545;color:#fff;border:none;">🆘 ออก OTP ฉุกเฉิน</button>
         <button onclick="logoutAdmin()" style="margin-left:auto;background:transparent;border:none;color:var(--text-muted);">ออก</button>
         <button onclick="closeModal('adminModal')" style="background:transparent;border:none;">ปิด</button>
       </div>
