@@ -99,7 +99,7 @@ const state = {
   selectedTeamColor: "", selectedClassRoom: "", selectedClassNumber: "", selectedTeamCategory: "",
   slipFile: null, slipFilename: "", slipOCR: "", slipRef: "", slipAmount: null,
   slipAmountMatched: false, slipOCRDone: false, idempotencyKey: null, submitLocked: false,
-  adminOrders: [], adminPage: 1, adminTotalPages: 1, adminStatusFilter: "",
+  adminOrders: [], dashboardOrders: [], adminPage: 1, adminTotalPages: 1, adminStatusFilter: "",
   publicOrders: [], lastOrderId: null, adminName: "", trackToken: null,
   pendingTrackOrderId: null, otpCooldownTimer: null
 };
@@ -948,7 +948,7 @@ function switchAdminTab(tab) {
   $("tabBtnOrders").style.color = isO ? "#fff" : "var(--text-main)";
   $("tabBtnDash").style.background = isO ? "var(--bg-input)" : "var(--brand-red)";
   $("tabBtnDash").style.color = isO ? "var(--text-main)" : "#fff";
-  if (!isO) renderDashboard();
+  if (!isO) loadDashboardOrders();
   resetAdminIdle();
 }
 async function loginAdmin() {
@@ -983,7 +983,6 @@ async function loadAdminOrders(page) {
       state.adminOrders = r.data || [];
       state.adminTotalPages = r.totalPages || 1;
       renderAdminOrders(); renderPagination();
-      if ($("adminTabDashboard").style.display === "block") renderDashboard();
     } else if (r.code === "UNAUTHORIZED") {
       storage.removeItem(SESSION_KEY); showAdminLogin(); toast("Session หมดอายุ", "error");
     } else $("adminOrderList").innerHTML = "<p style='text-align:center;color:#dc3545;'>โหลดไม่สำเร็จ: " + escapeHTML(r.message || "") + "</p>";
@@ -996,8 +995,38 @@ function renderPagination() {
   if (state.adminTotalPages <= 1) { box.innerHTML = ""; return; }
   box.innerHTML = `<button ${state.adminPage <= 1 ? "disabled" : ""} onclick="loadAdminOrders(${state.adminPage - 1})">« ก่อนหน้า</button><span>หน้า ${state.adminPage} / ${state.adminTotalPages}</span><button ${state.adminPage >= state.adminTotalPages ? "disabled" : ""} onclick="loadAdminOrders(${state.adminPage + 1})">ถัดไป »</button>`;
 }
+async function loadDashboardOrders() {
+  const session = storage.getItem(SESSION_KEY);
+  if (!session) { showAdminLogin(); return; }
+  const list = $("dashStatusList");
+  if (list) list.innerHTML = "<p style='color:#888;font-size:13px;'>กำลังโหลดสรุปออเดอร์ทั้งหมด...</p>";
+  try {
+    const makeUrl = page => `${GOOGLE_SCRIPT_URL}?action=get_all_orders&token=${encodeURIComponent(session)}&page=${page}&pageSize=500`;
+    const first = await (await fetchWithRetry(makeUrl(1), {}, { retries: 2, ms: 20000 })).json();
+    if (first.status !== "success") {
+      if (first.code === "UNAUTHORIZED") { storage.removeItem(SESSION_KEY); showAdminLogin(); toast("Session หมดอายุ", "error"); return; }
+      throw new Error(first.message || "โหลดข้อมูล Dashboard ไม่สำเร็จ");
+    }
+    let all = first.data || [];
+    const pages = Number(first.totalPages) || 1;
+    if (pages > 1) {
+      const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) =>
+        fetchWithRetry(makeUrl(i + 2), {}, { retries: 2, ms: 20000 }).then(r => r.json())
+      ));
+      for (const result of rest) {
+        if (result.status !== "success") throw new Error(result.message || "โหลดข้อมูลบางหน้าไม่สำเร็จ");
+        all = all.concat(result.data || []);
+      }
+    }
+    state.dashboardOrders = all;
+    renderDashboard();
+  } catch (e) {
+    if (list) list.innerHTML = `<p style='color:#dc3545;font-size:13px;'>โหลด Dashboard ไม่สำเร็จ: ${escapeHTML(e.message)}</p>`;
+  }
+  resetAdminIdle();
+}
 function renderDashboard() {
-  const orders = state.adminOrders.filter(o => o.status !== "ยกเลิก");
+  const orders = state.dashboardOrders.filter(o => o.status !== "ยกเลิก");
   const total = orders.length;
   const totalRev = orders.reduce((s, o) => s + (o.price || 0), 0);
   const received = orders.filter(o => ["ยืนยันเงินแล้ว","กำลังผลิต","จัดส่งแล้ว"].includes(o.status)).reduce((s, o) => s + (o.price || 0), 0);
@@ -1021,8 +1050,14 @@ function renderDashboard() {
   const sizeOrder = { "SS":1, "S":2, "M":3, "L":4, "XL":5, "2XL":6, "3XL":7, "4XL":8, "5XL":9, "6XL":10 };
   $("dashSizeList").innerHTML = Object.keys(sz).sort((a,b) => (sizeOrder[a]||99) - (sizeOrder[b]||99)).map(s => `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg-input);border-radius:6px;font-size:13px;margin-bottom:6px;"><span>ไซซ์ ${escapeHTML(s)}</span><span style="font-weight:600;">${sz[s]} ตัว</span></div>`).join("") || "<p style='color:#888;font-size:13px;'>ไม่มีข้อมูล</p>";
   const cl = {};
-  orders.forEach(o => { cl[o.classRoom || "—"] = (cl[o.classRoom || "—"] || 0) + 1; });
-  $("dashClassList").innerHTML = Object.keys(cl).sort((a,b) => cl[b] - cl[a]).slice(0,5).map(c => `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg-input);border-radius:6px;font-size:13px;margin-bottom:6px;"><span>${escapeHTML(c)}</span><span style="font-weight:600;">${cl[c]} คน</span></div>`).join("") || "<p style='color:#888;font-size:13px;'>ไม่มีข้อมูล</p>";
+  orders.forEach(o => {
+    const room = String(o.classRoom || "")
+      .replace(/\s*\(?\s*เลข\s*ที่\s*[:.]?\s*[\d๐-๙]+\)?\s*$/u, "")
+      .replace(/\s+/g, " ").replace(/\s*\($/, "").trim();
+    if (!room || ["—", "-", "ไม่ระบุ"].includes(room)) return;
+    cl[room] = (cl[room] || 0) + 1;
+  });
+  $("dashClassList").innerHTML = Object.keys(cl).sort((a,b) => cl[b] - cl[a]).slice(0,5).map(c => `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg-input);border-radius:6px;font-size:13px;margin-bottom:6px;"><span>${escapeHTML(c)}</span><span style="font-weight:600;">${cl[c]} ออเดอร์</span></div>`).join("") || "<p style='color:#888;font-size:13px;'>ไม่มีข้อมูลห้องเรียน</p>";
 }
 const filterAdminOrders = debounce(function () { renderAdminOrders(); }, 300);
 function renderAdminOrders() {
