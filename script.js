@@ -1091,19 +1091,33 @@ function renderAdminOrders() {
     const item = document.createElement("div");
     item.className = "admin-order-card";
     const encodedSlipLink = encodeURIComponent(o.slipLink || "");
-    const backNameLine = o.backName ? ` / สกรีน: ${escapeHTML(o.backName)}` : "";
+    const slipLabel = String(o.slipReview || "").includes("X ") ? "ไม่ผ่าน" : (o.slipReview ? "ตรวจแล้ว" : "ไม่มีข้อมูล");
+    const backNameLine = o.backName ? `<div class="admin-order-field"><span>ชื่อสกรีน</span><strong>${escapeHTML(o.backName)}</strong></div>` : "";
+    const orderDate = o.date && !Number.isNaN(new Date(o.date).getTime()) ? new Date(o.date).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "—";
     item.innerHTML = `<div class="admin-order-main">${img}<div class="admin-order-details">
-      <div style="font-weight:600;color:var(--brand-red);font-size:14px;margin-bottom:2px;">รหัส: ${escapeHTML(o.orderId || 'N/A')}</div>
-      <div style="font-weight:600;">${escapeHTML(o.name || '—')} <span style="color:var(--text-muted);font-weight:400;">(${escapeHTML(o.classRoom || '-')})</span>${o.price ? ` <span style="color:var(--brand-red);font-weight:700;">฿${Number(o.price).toLocaleString("th-TH")}</span>` : ""}</div>
-      <div style="color:var(--text-muted);">โทร: ${escapeHTML(o.phone || '-')}</div>
-      <div style="color:var(--text-muted);font-size:12px;">อีเมล: ${escapeHTML(o.email || '—')}</div>
-      <div style="margin-top:4px;">เสื้อ: ${escapeHTML(o.style || '-')} <span style="color:#888;">(ห้อง ${escapeHTML(o.classRoom || '-')})</span> / ไซซ์ ${escapeHTML(o.size || '-')}${backNameLine} (${escapeHTML(o.backNumber || '-')})</div>
-      <div style="margin-top:6px;font-weight:600;color:${sc};">สถานะ: ${escapeHTML(o.status)}</div>
-      <div style="margin-top:6px;padding:8px;border-radius:6px;background:var(--bg-card);font-size:12px;">
-        <div style="font-weight:700;margin-bottom:3px;">ผลตรวจสลิป (OCR)</div>
-        <div style="color:${String(o.slipReview || "").includes("X ") ? "#dc3545" : "#198754"};">${escapeHTML(o.slipReview || "ไม่มีข้อมูล")}</div>
-        <div style="color:var(--text-muted);margin-top:3px;">OCR ไม่ใช่หลักฐานยืนยันเงินเข้า ต้องกด "ยืนยันเงิน" ก่อนเริ่มผลิต</div>
-      </div></div>
+      <div class="admin-order-heading">
+        <div><span class="admin-order-id">${escapeHTML(o.orderId || 'ไม่ทราบรหัส')}</span><span class="admin-order-status" style="--order-status:${sc}">${escapeHTML(o.status || 'ไม่ระบุสถานะ')}</span></div>
+        <strong class="admin-order-price">${o.price ? `฿${Number(o.price).toLocaleString("th-TH")}` : "—"}</strong>
+      </div>
+      <div class="admin-order-info">
+        <div class="admin-order-field"><span>ผู้สั่งซื้อ</span><strong>${escapeHTML(o.name || '—')}</strong></div>
+        <div class="admin-order-field"><span>ห้อง / เลขที่</span><strong>${escapeHTML(o.classRoom || '—')}</strong></div>
+        <div class="admin-order-field"><span>เบอร์โทร</span><strong>${escapeHTML(o.phone || '—')}</strong></div>
+        <div class="admin-order-field"><span>เวลาสั่ง</span><strong>${escapeHTML(orderDate)}</strong></div>
+        <div class="admin-order-field admin-order-email"><span>อีเมล</span><strong>${escapeHTML(o.email || '—')}</strong></div>
+      </div>
+      <div class="admin-order-product">
+        <div class="admin-order-field"><span>สินค้า</span><strong>${escapeHTML(o.style || '—')}</strong></div>
+        <div class="admin-order-field"><span>ไซซ์</span><strong>${escapeHTML(o.size || '—')}</strong></div>
+        <div class="admin-order-field"><span>เบอร์เสื้อ</span><strong>${escapeHTML(o.backNumber || '—')}</strong></div>
+        ${backNameLine}
+      </div>
+      <div class="admin-slip-review">
+        <div><strong>ตรวจสลิปด้วย OCR</strong><span class="admin-slip-badge" style="--order-status:${String(o.slipReview || "").includes("X ") ? "#dc3545" : "#198754"}">${slipLabel}</span></div>
+        <p>${escapeHTML(o.slipReview || "ไม่มีผลตรวจ")}</p>
+        <small>ผล OCR ใช้ประกอบการตรวจเท่านั้น กรุณาตรวจสอบยอดเงินก่อนยืนยัน</small>
+      </div>
+    </div>
       <div class="admin-order-actions" aria-label="จัดการสถานะออเดอร์">
         <button class="admin-action-button payment" ${canV ? "" : "disabled"} onclick="verifyPayment(${o.rowIndex}, '${escapeHTML(o.orderId)}', '${encodedSlipLink}')">ยืนยันเงินแล้ว</button>
         <button class="admin-action-button production" ${canP ? "" : "disabled"} onclick="updateStatus(${o.rowIndex}, 'กำลังผลิต', '${escapeHTML(o.name || "")}')">กำลังผลิต</button>
