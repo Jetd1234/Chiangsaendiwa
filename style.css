@@ -279,3 +279,88 @@ body.dark-mode .timer-item .timer-value.sports { color:#66b3ff; }
 #backNameGroup {
   transition: opacity 0.2s ease;
 }
+
+/* Closed preorder announcement */
+.preorder-closed-notice {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 7, 10, 0.78);
+  backdrop-filter: blur(7px);
+}
+.preorder-closed-notice.open { display: flex; }
+.preorder-closed-card {
+  width: min(100%, 520px);
+  padding: 34px 30px 28px;
+  border: 1px solid rgba(255, 77, 77, 0.45);
+  border-radius: 20px;
+  background: linear-gradient(145deg, var(--bg-card), var(--bg-main));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), 0 0 40px rgba(211, 47, 47, 0.12);
+  text-align: center;
+  animation: modalPop 0.28s ease-out;
+}
+.preorder-closed-icon {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(211, 47, 47, 0.13);
+  border: 1px solid rgba(211, 47, 47, 0.4);
+  color: var(--brand-red);
+  font: 700 30px/1 "Kanit", sans-serif;
+}
+.preorder-closed-eyebrow {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font: 600 11px/1.5 "Kanit", sans-serif;
+  letter-spacing: 1.8px;
+}
+.preorder-closed-card h2 {
+  margin: 0 0 14px;
+  color: var(--brand-red);
+  font-size: clamp(23px, 5vw, 30px);
+}
+.preorder-closed-message {
+  margin: 0 auto 24px;
+  max-width: 420px;
+  color: var(--text-main);
+  font-size: 16px;
+  line-height: 1.9;
+}
+.preorder-closed-button {
+  min-width: 150px;
+  padding: 11px 24px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--brand-red);
+  color: #fff;
+  font: 600 15px "Kanit", sans-serif;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+}
+.preorder-closed-button:hover { background: var(--brand-red-hover); transform: translateY(-1px); }
+.preorder-closed .product-card { position: relative; }
+.preorder-closed .product-card::after {
+  content: "ปิดรับพรีออเดอร์";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(150, 20, 30, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  .preorder-closed-card { padding: 28px 20px 22px; }
+  .preorder-closed-message { font-size: 14px; }
+}

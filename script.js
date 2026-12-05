@@ -12,6 +12,21 @@ const APP_CONFIG = Object.assign({
 const GOOGLE_SCRIPT_URL = String(APP_CONFIG.googleScriptUrl || "").trim();
 const BACKEND_READY = /^https?:\/\//i.test(GOOGLE_SCRIPT_URL);
 const DEFAULT_TIMEOUT_MS = Number(APP_CONFIG.requestTimeoutMs) > 0 ? Number(APP_CONFIG.requestTimeoutMs) : 20000;
+const PREORDER_OPEN = false;
+const PREORDER_CLOSED_MESSAGE = "ปิดรับพรีออเดอร์แล้ว — หากโอนมาหลังวันที่ 2 ธันวาคม กรุณาติดต่อประธานสีเพื่อขอรับเงินคืน หรือติดต่อใน OpenChat คณะเชียงแสน";
+
+function showPreorderClosedNotice() {
+  const notice = document.getElementById("preorderClosedNotice");
+  if (notice) {
+    const message = notice.querySelector(".preorder-closed-message");
+    if (message) message.textContent = PREORDER_CLOSED_MESSAGE.replace(/^ปิดรับพรีออเดอร์แล้ว — /, "");
+    notice.classList.add("open");
+  }
+}
+function dismissPreorderClosedNotice() {
+  const notice = document.getElementById("preorderClosedNotice");
+  if (notice) notice.classList.remove("open");
+}
 
 const DRAFT_KEY = "cs69_draft_v1";
 const THEME_KEY = "theme";
@@ -357,6 +372,7 @@ function randomLuckyNumber() {
 }
 let selectedProductFromModal = null;
 function openProductModal(name, price, imgSrc, desc, allow2XL) {
+  if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; }
   selectedProductFromModal = name;
   $("modalProductTitle").textContent = name;
   $("modalProductPrice").textContent = price + " THB";
@@ -371,6 +387,7 @@ function openProductModal(name, price, imgSrc, desc, allow2XL) {
   $("productModal").style.display = "flex";
 }
 function selectProductFromModal() {
+  if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; }
   if (!selectedProductFromModal) return;
   closeModal("productModal");
   state.style = selectedProductFromModal;
@@ -392,8 +409,9 @@ function selectProductFromModal() {
 }
 
 let tempPantsSelection = { name: "", price: 0 };
-function openPantsModal() { $("pantsModal").style.display = "flex"; }
+function openPantsModal() { if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; } $("pantsModal").style.display = "flex"; }
 function selectPants(name, price) {
+  if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; }
   tempPantsSelection = { name, price };
   let imgUrl = "https://i.ibb.co/4Rgd4LFF/CS3.jpg";
   if (name === "กางเกงฟุตบอล ม.ต้น") imgUrl = "https://i.ibb.co/b5Cs2rxq/CS1.jpg";
@@ -407,6 +425,7 @@ function selectPants(name, price) {
   $("pantsPreviewModal").style.display = "flex";
 }
 function confirmPantsSelection() {
+  if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; }
   const { name, price } = tempPantsSelection;
   if (!name) return;
   closeModal("pantsPreviewModal");
@@ -432,6 +451,7 @@ function zoomImage(src) { $("lightboxImg").src = src; $("imageLightbox").style.d
 function closeLightbox() { $("imageLightbox").style.display = "none"; $("lightboxImg").src = ""; }
 document.querySelectorAll("#sizePicker .size-btn").forEach(btn => {
   btn.addEventListener("click", async () => {
+    if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; }
     document.querySelectorAll("#sizePicker .size-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     state.size = btn.dataset.size;
@@ -540,6 +560,11 @@ function checkFormValid() {
   if (!state.slipFile) { ok = false; missing.push("สลิปโอนเงิน"); }
   if ($("customerPin").value.replace(/\D/g,"").length !== 4) { ok = false; missing.push("PIN 4 หลัก"); }
   const btn = $("submitBtn"), err = $("errorMsg");
+  if (!PREORDER_OPEN) {
+    err.textContent = "ปิดรับพรีออเดอร์แล้ว";
+    btn.disabled = true;
+    return;
+  }
   if (!BACKEND_READY) {
     err.innerHTML = "<span style='color:#dc3545;font-weight:bold;'>ระบบยังไม่ได้เชื่อมต่อ backend — กรุณาตั้งค่า googleScriptUrl ใน config.js</span>";
     btn.disabled = true; return;
@@ -551,6 +576,7 @@ function checkFormValid() {
 
 // ─────────────── SUBMIT ORDER ───────────────
 $("submitBtn").addEventListener("click", async () => {
+  if (!PREORDER_OPEN) { showPreorderClosedNotice(); return; }
   if ($("submitBtn").disabled || state.submitLocked) return;
   state.submitLocked = true;
   const btn = $("submitBtn");
@@ -1180,6 +1206,10 @@ function updateCountdowns() {
 }
 setInterval(updateCountdowns, 1000); updateCountdowns();
 updateSummary(); checkFormValid();
+if (!PREORDER_OPEN) {
+  document.body.classList.add("preorder-closed");
+  showPreorderClosedNotice();
+}
 
 const confirmPantsBtnEl = $("confirmPantsBtn");
 if (confirmPantsBtnEl) confirmPantsBtnEl.addEventListener("click", confirmPantsSelection);
