@@ -20,6 +20,7 @@ function showPreorderClosedNotice() {
   if (notice) {
     const message = notice.querySelector(".preorder-closed-message");
     if (message) message.textContent = PREORDER_CLOSED_MESSAGE.replace(/^ปิดรับพรีออเดอร์แล้ว — /, "");
+    resetPreorderSlider();
     notice.classList.add("open");
   }
 }
@@ -27,6 +28,54 @@ function dismissPreorderClosedNotice() {
   const notice = document.getElementById("preorderClosedNotice");
   if (notice) notice.classList.remove("open");
 }
+function resetPreorderSlider() {
+  const slider = document.getElementById("preorderSlider");
+  if (slider) {
+    slider.style.setProperty("--slide-progress", "0px");
+    slider.classList.remove("dragging", "completed");
+  }
+}
+function initPreorderSlider() {
+  const slider = document.getElementById("preorderSlider");
+  if (!slider) return;
+  const thumb = slider.querySelector(".preorder-slide-thumb");
+  let pointerId = null, startX = 0, progress = 0, maxProgress = 0;
+  slider.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    maxProgress = Math.max(0, slider.clientWidth - thumb.offsetWidth - 10);
+    progress = 0;
+    slider.classList.add("dragging");
+    slider.setPointerCapture(pointerId);
+    event.preventDefault();
+  });
+  slider.addEventListener("pointermove", event => {
+    if (event.pointerId !== pointerId) return;
+    progress = Math.max(0, Math.min(maxProgress, event.clientX - startX));
+    slider.style.setProperty("--slide-progress", `${progress}px`);
+  });
+  const endDrag = event => {
+    if (event.pointerId !== pointerId) return;
+    const completed = maxProgress > 0 && progress >= maxProgress * 0.82;
+    pointerId = null;
+    slider.classList.remove("dragging");
+    if (completed) {
+      slider.classList.add("completed");
+      slider.style.setProperty("--slide-progress", `${maxProgress}px`);
+      dismissPreorderClosedNotice();
+    } else resetPreorderSlider();
+  };
+  slider.addEventListener("pointerup", endDrag);
+  slider.addEventListener("pointercancel", endDrag);
+  slider.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      dismissPreorderClosedNotice();
+    }
+  });
+}
+initPreorderSlider();
 
 const DRAFT_KEY = "cs69_draft_v1";
 const THEME_KEY = "theme";

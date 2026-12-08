@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Sarabun:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
   /* สไตล์สำหรับระบบ Dropdown 2 หมวดหมู่ */
   .team-category-box { margin-bottom: 16px; }
@@ -579,7 +579,11 @@
       <span class="preorder-closed-message-icon" aria-hidden="true">!</span>
       <p class="preorder-closed-message">หากโอนมาหลังวันที่ 2 ธันวาคม กรุณาติดต่อประธานสีเพื่อขอรับเงินคืน หรือติดต่อใน OpenChat คณะเชียงแสน</p>
     </div>
-    <button type="button" class="preorder-closed-button" onclick="dismissPreorderClosedNotice()"><span>รับทราบ</span><b aria-hidden="true">→</b></button>
+    <button type="button" class="preorder-closed-button" id="preorderSlider" aria-label="เลื่อนแถบจากซ้ายไปขวาเพื่อรับทราบและปิดประกาศ">
+      <span class="preorder-slide-track" aria-hidden="true"></span>
+      <span class="preorder-slide-label" aria-hidden="true">เลื่อนเพื่อรับทราบ</span>
+      <span class="preorder-slide-thumb" aria-hidden="true"><b>→</b></span>
+    </button>
     <p class="preorder-closed-footer">ขอบคุณทุกคนที่ร่วมสนับสนุนทีมเชียงแสน</p>
   </div>
 </div>
@@ -599,6 +603,6 @@
 </div>
 
 <script src="config.js"></script>
-<script src="script.js?v=4"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>

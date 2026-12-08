@@ -341,23 +341,31 @@ body.dark-mode .timer-item .timer-value.sports { color:#66b3ff; }
   line-height:1.75;
 }
 .preorder-closed-button {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
+  position:relative;
+  display:block;
   width:100%;
-  min-height:48px;
-  padding:11px 16px 11px 20px;
-  border: 0;
-  border-radius: 12px;
-  background:linear-gradient(100deg,#e33b40,#b91f25);
-  color: #fff;
-  font: 600 15px "Kanit",sans-serif;
+  height:52px;
+  padding:0;
+  overflow:hidden;
+  border:1px solid rgba(255,125,125,.36);
+  border-radius:13px;
+  background:#a91e25;
+  color:#fff;
+  font:600 14px "Kanit",sans-serif;
   cursor: pointer;
-  box-shadow:0 8px 24px rgba(185,31,37,.24),inset 0 1px rgba(255,255,255,.2);
-  transition:transform .2s,filter .2s;
+  touch-action:pan-y;
+  user-select:none;
+  box-shadow:0 8px 24px rgba(185,31,37,.24),inset 0 1px rgba(255,255,255,.16);
+  --slide-progress:0px;
+  transition:filter .2s,box-shadow .2s;
 }
-.preorder-closed-button b { display:grid; place-items:center; width:26px; height:26px; border-radius:8px; background:rgba(255,255,255,.15); font-size:17px; }
-.preorder-closed-button:hover { filter:brightness(1.08); transform:translateY(-1px); }
+.preorder-closed-button:hover { filter:brightness(1.08); box-shadow:0 10px 28px rgba(185,31,37,.32),inset 0 1px rgba(255,255,255,.18); }
+.preorder-slide-track { position:absolute; inset:0 auto 0 0; width:calc(58px + var(--slide-progress)); max-width:100%; border-radius:inherit; background:linear-gradient(100deg,#ef4444,#d32f2f); opacity:.96; pointer-events:none; }
+.preorder-slide-label { position:absolute; inset:0; display:grid; place-items:center; padding:0 56px; color:#fff; font:600 14px "Kanit",sans-serif; letter-spacing:.15px; pointer-events:none; text-shadow:0 1px 3px rgba(0,0,0,.2); }
+.preorder-slide-thumb { position:absolute; z-index:1; left:5px; top:5px; display:grid; place-items:center; width:42px; height:42px; border:1px solid rgba(255,255,255,.42); border-radius:10px; background:linear-gradient(145deg,#fff,#f4dede); color:#b91f25; box-shadow:0 2px 9px rgba(0,0,0,.22); transform:translateX(var(--slide-progress)); transition:transform .18s ease; pointer-events:none; }
+.preorder-slide-thumb b { font:700 22px/1 "Kanit",sans-serif; }
+.preorder-closed-button.dragging .preorder-slide-thumb { transition:none; }
+.preorder-closed-button.completed { filter:brightness(1.14); }
 .preorder-closed-footer { margin:12px 0 0; color:#71717a; font-size:11px; text-align:center; }
 .preorder-closed .product-card { position: relative; }
 .preorder-closed .product-card::after {
@@ -459,11 +467,12 @@ body.dark-mode .btn-buy {
 }
 body.dark-mode .btn-primary,
 body.dark-mode .preorder-closed-button {
-  background: #d32f2f;
+  background: #681a20;
   box-shadow: 0 7px 20px rgba(211, 47, 47, 0.2);
 }
 body.dark-mode .btn-primary:hover:not(:disabled),
-body.dark-mode .preorder-closed-button:hover { background: #b91f25; }
+body.dark-mode .preorder-closed-button:hover { background: #681a20; }
+body.dark-mode .btn-primary:hover:not(:disabled) { background: #b91f25; }
 body.dark-mode .btn-primary:disabled { background: #303030; color: #8b8b8b; }
 body.dark-mode .menu-btn,
 body.dark-mode .btn-track,
